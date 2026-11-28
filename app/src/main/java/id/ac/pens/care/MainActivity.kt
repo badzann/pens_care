@@ -346,7 +346,7 @@ private fun CareApp(care: CareApplication) {
                                 route = Route.ACCOUNT
                             }
                         })
-                    Route.ABOUT -> AboutScreen(care.cloudEnabled, ::goBack)
+                    Route.ABOUT -> AboutScreen(::goBack)
                     Route.FEEDBACK -> FeedbackScreen(session, ::goBack)
                     Route.REPORT -> {
                         val record = detail?.takeIf { it.report.id == selectedReportId }

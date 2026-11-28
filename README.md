@@ -15,17 +15,17 @@ Alternatif build lewat terminal: `./gradlew :app:assembleDebug` di macOS/Linux a
 ## Menghubungkan Supabase
 
 1. Buat proyek di [Supabase Dashboard](https://supabase.com/dashboard). Di **SQL Editor**, jalankan isi lengkap [migrasi PENS CARE](supabase/migrations/202611140001_pens_care.sql) satu kali. Migrasi membuat tabel, kebijakan akses, dan fungsi database. Setelah itu jalankan [migrasi peninjauan akhir](supabase/migrations/202611160001_final_equipment_review.sql) lalu [migrasi profil akun](supabase/migrations/202611180001_account_profile.sql) dan [migrasi foto peralatan dan kritik/saran](supabase/migrations/202611240001_equipment_feedback.sql). Foto disimpan di database privat dan tidak memerlukan bucket Storage. Foto alat memakai foto tinjauan terakhir yang diunggah atau foto laporan pertama dengan lampiran untuk ID alat tersebut. Untuk database yang sudah digunakan, jalankan hanya migrasi yang belum terpasang sesuai urutan tanggal.
-2. Di **Authentication → Users → Add user → Create new user**, buat satu akun petugas dan satu akun admin dengan email dan kata sandi masing-masing. Konfirmasi email akun. Dari halaman pengguna, salin UUID kedua akun.
-3. Jalankan SQL berikut di **SQL Editor**. Ganti kedua placeholder dengan UUID akun yang sesuai.
+2. Jalankan [migrasi pembuatan profil otomatis](supabase/migrations/202611270001_auto_create_profiles.sql). Migrasi melengkapi profil akun lama yang belum memilikinya. Akun baru yang dibuat di **Authentication → Users → Add user → Create new user** otomatis mendapat profil `STAFF`.
+3. Untuk akun yang ditunjuk sebagai Admin Sarana, salin UUID-nya dari **Authentication → Users**. Ganti `UUID_ADMIN` dengan UUID tersebut, lalu jalankan SQL ini di **SQL Editor**.
 
    ```sql
-   insert into public.pens_profiles (user_id, role, display_name)
-   values
-       ('UUID_PETUGAS', 'STAFF', 'Petugas PENS'),
-       ('UUID_ADMIN', 'ADMIN', 'Admin Sarana');
+   update public.pens_profiles
+   set role = 'ADMIN'
+   where user_id = 'UUID_ADMIN'
+   returning user_id, role;
    ```
 
-   Tambahkan satu baris profil untuk setiap akun berikutnya. Pengguna yang belum memiliki profil tidak bisa mengakses data. Buat akun dan tetapkan peran melalui Dashboard. Untuk proyek yang hanya menggunakan akun yang dibuat pengelola, nonaktifkan pendaftaran pengguna baru di pengaturan Authentication setelah akun dibuat.
+   Pastikan hasilnya menampilkan satu baris dengan role `ADMIN`. Pengguna dapat mengganti nama awal **Petugas PENS** melalui **Pengaturan → Edit Profil**. Untuk proyek yang hanya menggunakan akun yang dibuat pengelola, nonaktifkan pendaftaran pengguna baru di pengaturan Authentication.
 4. Ambil **Project URL** dan **Publishable key** dari dialog **Connect** atau **Settings → API Keys**. Tambahkan dua baris berikut di file `local.properties` pada folder yang sama dengan `settings.gradle.kts`. Pertahankan baris `sdk.dir` yang sudah dibuat Android Studio.
 
    ```properties
@@ -40,12 +40,22 @@ Referensi [Supabase API keys](https://supabase.com/docs/guides/getting-started/a
 
 ### Uji dengan dua HP
 
-1. Di HP pertama, masuk sebagai petugas. Buat laporan berisi nama alat, jenis, kategori, lokasi, dan deskripsi. Lampirkan foto kamera atau galeri, kirim, lalu catat ID laporan.
-2. Di HP kedua, masuk sebagai admin. Buka **Laporan**, tarik layar ke bawah dari bagian paling atas untuk memuat ulang bila daftar sudah terbuka, lalu cari ID tersebut. Buka foto dan ubah status ke **Sedang Ditinjau** dengan catatan.
-3. Di HP pertama, buka **Beranda → Lihat semua laporan** dan detail laporan yang sama. Tarik layar ke bawah dari bagian paling atas untuk memuat ulang jika halaman sudah terbuka. Pastikan status, waktu, dan catatan admin terlihat.
-4. Untuk memeriksa pembatasan akses, buat profil akun petugas kedua. Akun itu hanya melihat laporan yang dikirimnya sendiri. Admin bisa melihat semua laporan. Di menu **Peralatan**, admin melihat kondisi dan ketersediaan hasil peninjauan terakhir. Keduanya ditetapkan saat menyelesaikan laporan.
+Gunakan proyek Supabase uji dengan dua akun yang sudah dikonfirmasi. Pasang APK **PENS CARE Cloud** di kedua HP, atau gunakan **Pengaturan → Keluar** untuk berganti akun di satu HP.
 
-Daftar cloud mulai kosong. Alat otomatis masuk inventaris ketika pertama kali dilaporkan. Data dan foto demo SQLite tetap tersimpan di perangkat lama. Versi cloud memakai identitas aplikasi terpisah sehingga bisa dipasang berdampingan. Versi cloud memerlukan internet dan mengambil data saat membuka halaman terkait atau saat menarik layar ke bawah dari bagian paling atas. Sesi cloud disimpan di memori selama proses aplikasi hidup. Masuk kembali setelah proses ditutup.
+| Langkah | Tindakan | Hasil yang diperiksa |
+|---|---|---|
+| 1. Akun | Buat akun lewat **Authentication → Users**, lalu cek `pens_profiles`. Tetapkan role `ADMIN` hanya untuk akun pengelola sesuai petunjuk di atas. | Profil baru memakai UUID dari Auth dan role awal `STAFF`. Login membuka Beranda Petugas atau Dasbor Admin sesuai role yang tersimpan. |
+| 2. Profil | Masuk dengan masing-masing akun. Ubah nama melalui **Pengaturan → Edit Profil**, simpan, lalu masuk kembali. | Nama tersimpan dan muncul di Pengaturan serta banner bersama email login. Jenis pekerjaan tampil untuk Petugas, dan Admin bisa menyimpan tanpa mengisinya. |
+| 3. Laporan | Sebagai Petugas, buat laporan dengan nama alat unik, lokasi, deskripsi, dan foto. Catat kode laporan. | Laporan muncul di **Laporan Terbaru**. Alat baru tampil sebagai **Belum Diverifikasi** dengan foto awal dari laporan. |
+| 4. Tinjauan | Sebagai Admin, cari laporan dan ubah status ke **Sedang Ditinjau → Disetujui → Dalam Perbaikan → Selesai**. Pada status terakhir, pilih kondisi akhir dan ketersediaan alat. Foto tinjauan bersifat opsional. | Di kedua HP, muat ulang laporan dan peralatan. Status, riwayat, kondisi, dan ketersediaan mengikuti hasil tinjauan. Jika Admin mengunggah foto pengganti, foto alat berubah dan foto bukti asli tetap ada di laporan. |
+| 5. Kritik dan Saran | Sebagai Petugas, buka **Pengaturan → Kritik dan Saran**, lalu kirim pesan uji. Buka menu yang sama sebagai Admin. | Petugas melihat konfirmasi **Pesan terkirim**. Admin melihat isi pesan, nama pengirim, dan waktu WIB di kotak masuk baca saja. |
+| 6. Hak akses | Masuk sebagai Petugas kedua dan buka **Lihat semua laporan**. | Laporan milik Petugas pertama tidak muncul. Admin dapat melihat laporan kedua Petugas. |
+
+Di balik layar, Supabase Auth memberikan token sesi. Aplikasi membaca profil berdasarkan UUID untuk menentukan peran, lalu memakai token itu pada Data API. Kebijakan Row Level Security membatasi pembacaan data dan fungsi database memeriksa izin saat menyimpan profil, membuat laporan, meninjau laporan, atau mengirim saran.
+
+Versi cloud mengambil data saat halaman dibuka atau saat daftar ditarik ke bawah untuk memuat ulang. Sesi cloud tersimpan selama proses aplikasi hidup. APK cloud dapat dipasang berdampingan dengan versi demo SQLite.
+
+Untuk memeriksa transaksi dan aturan akses di database uji, jalankan [uji peninjauan akhir](supabase/tests/final_equipment_review.sql) dan [uji profil, foto peralatan, serta umpan balik](supabase/tests/equipment_feedback.sql) dari **SQL Editor** setelah semua migrasi terpasang dan ada profil `STAFF` serta `ADMIN`. Kedua skrip memakai rollback. Nomor identity dapat bertambah setelah pengujian.
 
 ## Akun demo offline
 

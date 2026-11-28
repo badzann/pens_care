@@ -4,7 +4,8 @@
     <application
         android:name=".CareApplication"
         android:allowBackup="false"
-        android:icon="@drawable/ic_pens_care"
+        android:icon="@mipmap/pens_launcher"
+        android:roundIcon="@drawable/pens_launcher_round"
         android:label="${pensCareLabel}"
         android:supportsRtl="true"
         android:theme="@style/Theme.PensCare">

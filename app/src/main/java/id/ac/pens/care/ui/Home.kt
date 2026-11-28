@@ -24,7 +24,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -44,6 +43,31 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+
+@Composable
+private fun PensLogo(width: androidx.compose.ui.unit.Dp) {
+    BoxWithConstraints(Modifier.width(width), contentAlignment = Alignment.Center) {
+        val markSize = maxWidth * 0.22f
+        val wordmarkSize = with(androidx.compose.ui.platform.LocalDensity.current) { (maxWidth * 0.125f).toSp() }
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(maxWidth * 0.04f)
+        ) {
+            Image(painterResource(R.drawable.pens_logo_mark), null, Modifier.size(markSize))
+            Text(
+                androidx.compose.ui.text.buildAnnotatedString {
+                    append("PENS ")
+                    pushStyle(androidx.compose.ui.text.SpanStyle(color = Teal))
+                    append("CARE")
+                    pop()
+                },
+                color = Color(0xFF052D60),
+                fontSize = wordmarkSize,
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+    }
+}
 
 @Composable
 internal fun LoginScreen(
@@ -93,13 +117,8 @@ internal fun LoginScreen(
                 Modifier.fillMaxWidth().clip(Shape)
                     .background(Brush.linearGradient(listOf(Color(0xFFD8ECFF), Color(0xFFE0F5F4))))
             ) {
-                Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Image(painterResource(R.drawable.ic_pens_care), null, Modifier.size(51.dp).clip(FieldShape))
-                    Brand()
-                    Text(
-                        "Pelaporan kerusakan dan pelacakan penggantian peralatan PENS",
-                        color = Muted, style = MaterialTheme.typography.bodyMedium
-                    )
+                Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
+                    PensLogo(240.dp)
                 }
             }
 
@@ -181,44 +200,22 @@ internal fun HomeScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 18.dp, vertical = 12.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top) {
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Brand()
-                if (!admin) Text(
-                    "Pelaporan kerusakan & pelacakan penggantian\nperalatan kebersihan dan pertamanan",
-                    style = MaterialTheme.typography.bodySmall, color = Muted
-                )
-            }
-        }
+        PensLogo(150.dp)
 
-        Box(
+        Row(
             Modifier.fillMaxWidth().clip(Shape)
                 .background(Brush.horizontalGradient(listOf(Color(0xFFE1F0FF), Color(0xFFDAECF9))))
+                .padding(horizontal = 14.dp, vertical = 14.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            Row(
-                Modifier.fillMaxWidth().heightIn(min = 91.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Row(
-                    Modifier.weight(1f).padding(start = 12.dp, top = 13.dp, bottom = 13.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    ProfileAvatar(profile.photo, 40.dp)
-                    Column {
-                        Text(if (admin) "Dasbor Admin" else "Selamat Datang, ${profile.name}!", fontWeight = FontWeight.Bold,
-                            maxLines = 3, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                        Text(
-                            if (admin) profile.name else profile.email.ifBlank { "Akun demo: ${role.username}" },
-                            maxLines = 2, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            style = MaterialTheme.typography.bodySmall, color = Muted
-                        )
-                    }
-                }
-                Image(
-                    painterResource(R.drawable.campus_banner), null, Modifier.fillMaxWidth(.24f).widthIn(max = 106.dp).height(86.dp)
-                        .align(Alignment.Bottom), contentScale = ContentScale.Crop
+            ProfileAvatar(profile.photo, 40.dp)
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    "Selamat Datang, ${profile.name}!",
+                    fontWeight = FontWeight.Bold
                 )
+                Small(profile.email.ifBlank { "Akun demo: ${role.username}" })
             }
         }
 
@@ -351,23 +348,56 @@ private fun SettingsMenu(title: String, icon: ImageVector, onClick: () -> Unit) 
 }
 
 @Composable
-internal fun AboutScreen(cloudEnabled: Boolean, onBack: () -> Unit) {
+internal fun AboutScreen(onBack: () -> Unit) {
     PageHeader("Tentang Aplikasi", onBack)
     Column(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(20.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(20.dp)
     ) {
         Brand()
-        Text("PENS CARE membantu tim internal PENS melaporkan kerusakan peralatan kebersihan dan pertamanan, memantau riwayat status laporan, serta mengelola kondisi dan ketersediaan peralatan.")
-        Panel {
-            Section(if (cloudEnabled) "Mode cloud" else "Mode demo offline")
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Text("Tentang PENS CARE", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Text(
-                if (cloudEnabled)
-                    "Laporan, foto, riwayat status, dan data peralatan tersimpan di server Supabase. Koneksi internet diperlukan. Petugas dapat melihat laporan miliknya; admin dapat meninjau seluruh laporan dan mengelola peralatan."
-                else
-                    "Laporan, foto, riwayat status, dan data peralatan tersimpan secara lokal di SQLite pada perangkat ini. Data demo tidak disinkronkan ke perangkat lain. Menghapus data aplikasi atau mencopot aplikasi akan menghapus data lokal.",
+                "PENS CARE merupakan aplikasi pelaporan kerusakan dan pelacakan perbaikan atau penggantian peralatan kebersihan dan pertamanan di Politeknik Elektronika Negeri Surabaya (PENS). Aplikasi ini dikembangkan untuk membantu petugas dan administrator dalam mengelola kondisi peralatan secara terstruktur dan terdokumentasi.",
                 style = MaterialTheme.typography.bodyMedium
             )
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Section("Tujuan Aplikasi")
+            for (purpose in listOf(
+                "Mempermudah pelaporan kerusakan peralatan beserta dokumentasi foto.",
+                "Memantau kondisi dan ketersediaan peralatan.",
+                "Memantau proses perbaikan dan penggantian peralatan.",
+                "Menyediakan riwayat pemeliharaan yang terpusat.",
+                "Mendukung pengelolaan peralatan dan keselamatan kerja petugas."
+            )) {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("•", style = MaterialTheme.typography.bodyMedium, color = Blue)
+                    Text(purpose, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                }
+            }
+        }
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Section("Tim Pengembang")
+                Text("Kelompok 7 – Komunikasi Teknis", style = MaterialTheme.typography.bodyMedium)
+                Small("Teknik Komputer PENS")
+            }
+            for ((name, nrp) in listOf(
+                "Ahmad Haekal Badzan" to "3224600001",
+                "Alifia Nur Fadila" to "3224600010",
+                "Raihan Rasyad Rahatmono" to "3224600017",
+                "Ranaka Damar Fatih Sandjaya" to "3224600038",
+                "Khoiry Ilham Rahmawan" to "3224600041",
+                "Egarda Kurniawan" to "3224600071",
+                "Hafizh Fajar Noerrohman" to "3224600077",
+                "Mikhail Rendy Athala" to "3224600081"
+            )) {
+                Column {
+                    Text(name, style = MaterialTheme.typography.bodyMedium)
+                    Small(nrp)
+                }
+            }
         }
     }
 }

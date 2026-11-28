@@ -129,8 +129,15 @@ internal fun ProfileEditor(
             }
             if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
             Button(onClick = {
-                save(profile.copy(name = name.trim(), phone = phone.trim(), job = job,
-                    photo = if (removed) null else photo), email.trim())
+                save(
+                    profile.copy(
+                        name = name.trim(),
+                        phone = phone.trim(),
+                        job = if (staff) job else profile.job,
+                        photo = if (removed) null else photo
+                    ),
+                    email.trim()
+                )
             }, enabled = enabled && name.isNotBlank() && validEmail, modifier = Modifier.fillMaxWidth()) {
                 Text(if (busy) "Menyimpan…" else "Simpan profil")
             }
